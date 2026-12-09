@@ -1,0 +1,44 @@
+import argparse,json,sys
+from pathlib import Path
+import cv2,numpy as np
+from .image_io import load_image,save_image
+from .ocr_engine import LocalPaddleOCR
+from .text_analyzer import polygon_bounds,analyze
+from .background_cleaner import make_mask,repair
+from .text_renderer import render
+def single(s,label):
+ if not s or not s.strip(): raise ValueError(f"{label}不能为空")
+ if "\n" in s or "\r" in s: raise ValueError(f"第一版仅支持单行文字：{label}")
+ return s.strip()
+def run(a):
+ target=single(a.target,"待改文字"); replacement=single(a.replacement,"替换文字")
+ im,fmt,src=load_image(a.input); size=im.size; rgba=im.mode=="RGBA"; rgb=np.asarray(im.convert("RGB"))
+ scale=2 if max(rgb.shape[:2])<1400 else 1
+ infer=cv2.resize(rgb,None,fx=scale,fy=scale,interpolation=cv2.INTER_CUBIC) if scale!=1 else rgb
+ ocr=LocalPaddleOCR(); lines=ocr.recognize(cv2.cvtColor(infer,cv2.COLOR_RGB2BGR))
+ matches=[(line,np.asarray(line.polygon,dtype=np.float32)/scale) for line in lines if line.text.strip()==target]
+ if not matches:
+  near=[x.text for x in lines if target in x.text or x.text in target]
+  raise ValueError(f"未找到待修改文字：{target}"+(f"；相近识别结果：{near[:5]}" if near else ""))
+ if len(matches)>1: raise ValueError("待修改文字出现多处，无法安全确定目标："+str([polygon_bounds(p,size) for _,p in matches]))
+ line,poly=matches[0]
+ if line.score<a.min_ocr_confidence: raise ValueError(f"OCR 置信度过低：{line.score:.3f}")
+ bounds=polygon_bounds(poly,size); color,height,weight=analyze(im,bounds)
+ mask=make_mask(rgb,poly,a.mask_dilation); clean=repair(rgb,mask,a.inpaint_radius)
+ out,info=render(clean,replacement,bounds,color,a.font_dir,max(8,int(height*1.12)),weight)
+ if rgba:
+  out=out.convert("RGBA"); out.putalpha(im.getchannel("A"))
+ if out.size!=size: raise RuntimeError("输出分辨率异常")
+ dest=a.output or str(src.with_name(src.stem+"_edited"+src.suffix)); save_image(out,dest,fmt)
+ report={"input":str(src),"output":dest,"format":fmt,"image_size":list(size),"target":target,"replacement":replacement,"ocr_confidence":line.score,"bounds_xyxy":list(bounds),"polygon":poly.round(2).tolist(),"estimated_color_rgb":list(color),"estimated_glyph_height_px":height,"estimated_weight":weight,**info,"notes":["字体为视觉近似匹配，不保证识别原始嵌入字体。","复杂背景、文字覆盖线条或纹理时请人工复核。"]}
+ Path(a.report or dest+".report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
+ return report
+def main():
+ p=argparse.ArgumentParser(description="本地无痕改字")
+ p.add_argument("--input",required=True); p.add_argument("--target",required=True); p.add_argument("--replacement",required=True)
+ p.add_argument("--output"); p.add_argument("--report"); p.add_argument("--font-dir",default="assets/fonts")
+ p.add_argument("--min-ocr-confidence",type=float,default=.55); p.add_argument("--inpaint-radius",type=float,default=3); p.add_argument("--mask-dilation",type=int,default=2)
+ a=p.parse_args()
+ try: print(json.dumps({"ok":True,**run(a)},ensure_ascii=False,indent=2))
+ except Exception as e: print(json.dumps({"ok":False,"error":str(e)},ensure_ascii=False),file=sys.stderr); sys.exit(2)
+if __name__=="__main__": main()

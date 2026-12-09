@@ -1,0 +1,19 @@
+import cv2
+import numpy as np
+def make_mask(rgb,poly,dilation=2):
+ h,w=rgb.shape[:2]; pts=np.asarray(poly,dtype=np.int32).reshape((-1,1,2))
+ region=np.zeros((h,w),np.uint8); cv2.fillPoly(region,[pts],255)
+ x0=max(0,int(pts[:,:,0].min())-2); y0=max(0,int(pts[:,:,1].min())-2)
+ x1=min(w,int(pts[:,:,0].max())+3); y1=min(h,int(pts[:,:,1].max())+3)
+ crop=rgb[y0:y1,x0:x1]
+ border=np.concatenate([crop[0],crop[-1],crop[:,0],crop[:,-1]])
+ bg=np.median(border,axis=0); diff=np.linalg.norm(crop.astype(float)-bg,axis=2)
+ local=np.zeros((h,w),np.uint8); local[y0:y1,x0:x1]=(diff>max(16,np.percentile(diff,45))).astype(np.uint8)*255
+ local=cv2.dilate(local,np.ones((3,3),np.uint8),iterations=max(1,dilation))
+ region=cv2.dilate(region,np.ones((5,5),np.uint8),iterations=1)
+ mask=cv2.bitwise_and(local,region)
+ return cv2.dilate(mask,np.ones((3,3),np.uint8),iterations=max(1,dilation))
+def repair(rgb,mask,radius=3):
+ if mask is None or not np.any(mask): raise ValueError("未生成有效修复遮罩")
+ bgr=cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
+ return cv2.cvtColor(cv2.inpaint(bgr,mask,float(radius),cv2.INPAINT_TELEA),cv2.COLOR_BGR2RGB)

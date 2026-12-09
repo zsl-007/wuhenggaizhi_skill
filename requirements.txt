@@ -1,0 +1,6 @@
+numpy>=1.24,<3
+Pillow>=10
+opencv-python-headless>=4.8
+paddleocr>=3,<4
+paddlepaddle>=3,<4
+fonttools>=4.45

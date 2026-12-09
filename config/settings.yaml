@@ -1,0 +1,17 @@
+input:
+  max_bytes: 1048576
+  extensions: [".jpg", ".jpeg", ".png"]
+ocr:
+  engine: paddleocr
+  language: ch
+  device: cpu
+  min_confidence: 0.55
+inpaint:
+  method: opencv_telea
+  radius: 3
+  dilation: 2
+render:
+  min_font_scale: 0.45
+fonts:
+  directory: assets/fonts
+  prefer_system: true
