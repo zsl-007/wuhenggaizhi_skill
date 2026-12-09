@@ -24,7 +24,7 @@ def run(a):
  line,poly=matches[0]
  if line.score<a.min_ocr_confidence: raise ValueError(f"OCR 置信度过低：{line.score:.3f}")
  bounds=polygon_bounds(poly,size); color,height,weight=analyze(im,bounds)
- mask=make_mask(rgb,poly,a.mask_dilation); clean=repair(rgb,mask,a.inpaint_radius)
+ mask=make_mask(rgb,poly,a.mask_dilation); clean=repair(rgb,mask,a.inpaint_radius,a.inpaint_engine)
  out,info=render(clean,replacement,bounds,color,a.font_dir,max(8,int(height*1.12)),weight)
  if rgba:
   out=out.convert("RGBA"); out.putalpha(im.getchannel("A"))
@@ -37,7 +37,7 @@ def main():
  p=argparse.ArgumentParser(description="本地无痕改字")
  p.add_argument("--input",required=True); p.add_argument("--target",required=True); p.add_argument("--replacement",required=True)
  p.add_argument("--output"); p.add_argument("--report"); p.add_argument("--font-dir",default="assets/fonts")
- p.add_argument("--min-ocr-confidence",type=float,default=.55); p.add_argument("--inpaint-radius",type=float,default=3); p.add_argument("--mask-dilation",type=int,default=2)
+ p.add_argument("--min-ocr-confidence",type=float,default=.55); p.add_argument("--inpaint-radius",type=float,default=3); p.add_argument("--mask-dilation",type=int,default=2); p.add_argument("--inpaint-engine",choices=["opencv","lama","hybrid"],default="hybrid")
  a=p.parse_args()
  try: print(json.dumps({"ok":True,**run(a)},ensure_ascii=False,indent=2))
  except Exception as e: print(json.dumps({"ok":False,"error":str(e)},ensure_ascii=False),file=sys.stderr); sys.exit(2)
