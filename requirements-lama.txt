@@ -1,3 +1,4 @@
-# Optional local LaMa inpainting backend. Install only when needed:
--r requirements.txt
-simple-lama-inpainting>=0.1.2
+# LaMa 暂不支持严格离线安装
+# 不要安装 simple-lama-inpainting：其默认实现可能通过 torch.hub 联网获取权重。
+# scripts/background_cleaner.py 会在严格离线模式下拒绝调用 LaMa。
+# 待提供并验证本地 checkpoint 加载适配后，再单独恢复此可选依赖。

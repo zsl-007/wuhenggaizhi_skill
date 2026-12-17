@@ -9,7 +9,16 @@
 - assets/models/paddleocr/rec/
 - assets/fonts/（至少一款支持目标中文字符的 TTF/OTF/TTC 字体）
 
-不要把权重直接提交 Git。运行前执行：
+不要把权重直接提交 Git。联网准备机上可先准备通用依赖 wheel：
+
+    python -m pip download -r requirements.txt -d wheelhouse
+
+再按实际 CUDA/驱动版本下载匹配的 PaddlePaddle GPU wheel 放入 wheelhouse。将 wheelhouse、项目代码、OCR 模型和字体通过离线介质转移。离线机上执行：
+
+    python -m pip install --no-index --find-links wheelhouse -r requirements.txt
+    python -m pip install --no-index --find-links wheelhouse paddlepaddle-gpu
+
+其中 paddlepaddle-gpu 的包名和版本须以所选 CUDA 对应的官方安装说明为准；不要照抄不匹配的版本。模型与依赖全部就位后，运行前执行：
 
     python -m scripts.setup_assets
     python -m scripts.offline_assets
