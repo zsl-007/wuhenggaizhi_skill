@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from functools import lru_cache
 EXT={".ttf",".otf",".ttc"}
 def candidates(font_dir):
  roots=[]
@@ -9,6 +10,7 @@ def candidates(font_dir):
  local=[p for p in Path(font_dir).rglob("*") if p.suffix.lower() in EXT] if Path(font_dir).exists() else []
  priority=("msyh","microsoftyahei","simsun","simkai","sourcehansans","notosanssc")
  return sorted(system,key=lambda p:(0 if any(x in p.name.lower() for x in priority) else 1,str(p)))+sorted(local)
+@lru_cache(maxsize=512)
 def _supports(path,text):
  if not text: return True
  try:
