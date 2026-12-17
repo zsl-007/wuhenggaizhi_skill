@@ -6,12 +6,12 @@ description: 本地识别图片单行文字，分析版式与参考文字视觉�
 
 仅处理用户有权修改的图片，不用于伪造证件或篡改正式记录。
 
-## 本地离线部署
-基准硬件 NVIDIA GPU 16GB VRAM，全程离线。模型权重预先放入 assets/models/，运行时不联网下载。先运行 python -m scripts.offline_assets 检查 OCR 资产。
+## 严格离线部署
+基准硬件 NVIDIA GPU 16GB VRAM。模型和字体通过离线介质预先放入 assets/models/ 与 assets/fonts/。python -m scripts.setup_assets 仅检查资产，不会联网下载。OCR 模型缺失时停止并报告。
 
 ## 执行
-python -m scripts.main --input input.png --target "原文" --replacement "新文"
+python -m scripts.main --input input.png --target "原文" --replacement "新文" --device gpu:0
 
-默认 reference 渲染会从原文字区域估计墨色、笔画粗细与边缘抗锯齿，并将这些外观特征迁移到本地内容字体生成的新字形。原字体名称和原字体文件不是必要条件；本地内容字体仍用于提供新字符的结构。当前是确定性视觉特征迁移，不是已训练的神经字形生成器。无可用中文字体时明确报错，不联网下载。
+默认 reference 模式会估计参考文字墨色、笔画粗细和边缘抗锯齿，再迁移到本地内容字体生成的新字形。原字体名称和原字体文件不是必要条件；本地内容字体仍用于提供新字符结构。该算法是确定性视觉特征迁移，不是神经字形生成模型。
 
-OCR 目标未找到、重复匹配、低置信度、非单行或输入不合规均报错。输出保持图像格式与尺寸。复杂背景、文字覆盖图案需人工检查。
+背景修复默认 OpenCV。严格离线模式下 LaMa 暂时禁用，避免第三方包通过 torch.hub 自动下载权重。OCR 未找到目标、重复匹配、低置信度、非单行或输入不合规均报错。复杂纹理及遮挡内容必须人工检查。

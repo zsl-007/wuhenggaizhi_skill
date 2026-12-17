@@ -18,18 +18,12 @@ def repair_opencv(rgb,mask,radius=3):
  bgr=cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
  return cv2.cvtColor(cv2.inpaint(bgr,mask,float(radius),cv2.INPAINT_TELEA),cv2.COLOR_BGR2RGB)
 def repair_lama(rgb,mask):
- """Optional local LaMa backend. Model weights are cached locally by its package."""
- try: from simple_lama_inpainting import SimpleLama
- except ImportError as e: raise RuntimeError("未安装 LaMa 可选依赖；执行 pip install -r requirements-lama.txt") from e
- from PIL import Image
- if mask is None or not np.any(mask): raise ValueError("未生成有效修复遮罩")
- result=SimpleLama()(Image.fromarray(rgb),Image.fromarray(mask))
- return np.asarray(result.convert("RGB"))
+ raise RuntimeError(
+  "严格离线版本暂不启用 LaMa：simple-lama-inpainting 可能通过 torch.hub 下载模型。"
+  "为避免联网行为，本版本拒绝调用；当前请使用 OpenCV，LaMa 离线权重适配待完成。"
+ )
 def repair(rgb,mask,radius=3,engine="opencv"):
  if engine=="lama": return repair_lama(rgb,mask)
  if engine=="opencv": return repair_opencv(rgb,mask,radius)
- if engine=="hybrid":
-  # Conservative default: deterministic OpenCV first. LaMa can be selected explicitly
-  # for difficult backgrounds to avoid silently changing the whole image.
-  return repair_opencv(rgb,mask,radius)
+ if engine=="hybrid": return repair_opencv(rgb,mask,radius)
  raise ValueError(f"未知修复引擎：{engine}")
