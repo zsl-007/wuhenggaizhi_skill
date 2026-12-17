@@ -6,6 +6,7 @@ from .ocr_engine import LocalPaddleOCR
 from .text_analyzer import polygon_bounds,analyze
 from .background_cleaner import make_mask,repair
 from .text_renderer import render
+from .style_transfer import render_reference_styled
 def single(s,label):
  if not s or not s.strip(): raise ValueError(f"{label}不能为空")
  if "\n" in s or "\r" in s: raise ValueError(f"第一版仅支持单行文字：{label}")
@@ -25,13 +26,21 @@ def run(a):
  line,poly=matches[0]
  if line.score<a.min_ocr_confidence: raise ValueError(f"OCR 置信度过低：{line.score:.3f}")
  bounds=polygon_bounds(poly,size); color,height,weight=analyze(im,bounds)
+ x0,y0,x1,y1=bounds
+ reference=rgb[y0:y1,x0:x1].copy()
  mask=make_mask(rgb,poly,a.mask_dilation); clean=repair(rgb,mask,a.inpaint_radius,a.inpaint_engine)
- out,info=render(clean,replacement,bounds,color,a.font_dir,max(8,int(height*1.12)),weight)
+ if a.render_mode=="reference":
+  styled,info=render_reference_styled(clean,reference,replacement,bounds,a.font_dir,max(8,int(height*1.12)),weight)
+  from PIL import Image
+  out=Image.fromarray(styled)
+ else:
+  out,info=render(clean,replacement,bounds,color,a.font_dir,max(8,int(height*1.12)),weight)
+  info["render_mode"]="legacy_font_fallback"
  if rgba:
   out=out.convert("RGBA"); out.putalpha(im.getchannel("A"))
  if out.size!=size: raise RuntimeError("输出分辨率异常")
  dest=a.output or str(src.with_name(src.stem+"_edited"+src.suffix)); save_image(out,dest,fmt)
- report={"input":str(src),"output":dest,"format":fmt,"image_size":list(size),"target":target,"replacement":replacement,"ocr_confidence":line.score,"bounds_xyxy":list(bounds),"polygon":poly.round(2).tolist(),"estimated_color_rgb":list(color),"estimated_glyph_height_px":height,"estimated_weight":weight,**info,"notes":["当前仍使用传统字体回退；参考风格生成模型尚未接入。","复杂背景、文字覆盖线条或纹理时请人工复核。"]}
+ report={"input":str(src),"output":dest,"format":fmt,"image_size":list(size),"target":target,"replacement":replacement,"ocr_confidence":line.score,"bounds_xyxy":list(bounds),"polygon":poly.round(2).tolist(),"estimated_color_rgb":list(color),"estimated_glyph_height_px":height,"estimated_weight":weight,**info,"notes":["reference 模式为确定性视觉特征迁移，不是神经字形生成模型。","复杂背景、文字覆盖线条或纹理时请人工复核。"]}
  Path(a.report or dest+".report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf8")
  return report
 def main():
@@ -39,6 +48,7 @@ def main():
  p.add_argument("--input",required=True); p.add_argument("--target",required=True); p.add_argument("--replacement",required=True)
  p.add_argument("--output"); p.add_argument("--report"); p.add_argument("--font-dir",default="assets/fonts")
  p.add_argument("--ocr-model-dir",default="assets/models/paddleocr"); p.add_argument("--device",default="gpu:0")
+ p.add_argument("--render-mode",choices=["reference","legacy"],default="reference")
  p.add_argument("--min-ocr-confidence",type=float,default=.55); p.add_argument("--inpaint-radius",type=float,default=3); p.add_argument("--mask-dilation",type=int,default=2); p.add_argument("--inpaint-engine",choices=["opencv","lama","hybrid"],default="hybrid")
  a=p.parse_args()
  try: print(json.dumps({"ok":True,**run(a)},ensure_ascii=False,indent=2))
