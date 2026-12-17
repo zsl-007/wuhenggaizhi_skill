@@ -101,6 +101,11 @@ def _fit_mask(text,bounds,font_dir,initial_size,weight,profile,style_hint="sans"
         binary=cv2.dilate(binary,kernel,iterations=1) if delta>0 else cv2.erode(binary,kernel,iterations=1)
         alpha=cv2.GaussianBlur(binary,(3,3),0.45)
     return alpha,str(path),size,{"horizontal_scale":round(width_scale,3),"vertical_scale":round(height_scale,3),"font_candidates_considered":len(paths)}
+
+def render_reference_styled(background_rgb,reference_rgb,text,bounds,font_dir,initial_size,weight="regular",reference_text=None,style_hint="sans"):
+    ref_mask=reference_ink_mask(reference_rgb)
+    profile=extract_style_profile(reference_rgb,ref_mask)
+    alpha,font_path,font_size,fit_info=_fit_mask(text,bounds,font_dir,initial_size,weight,profile,style_hint,reference_text,ref_mask)
     x0,y0,x1,y1=bounds
     out=background_rgb.copy().astype(np.float32)
     color=np.asarray(profile.foreground_rgb,dtype=np.float32)
