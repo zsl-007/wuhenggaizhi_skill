@@ -1,0 +1,19 @@
+# 全离线部署清单
+runtime:
+  profile: nvidia_16gb_offline
+  device: cuda:0
+  require_local_assets: true
+  forbid_network_downloads: true
+ocr:
+  engine: paddleocr
+  model_root: assets/models/paddleocr
+  detection_dir: assets/models/paddleocr/det
+  recognition_dir: assets/models/paddleocr/rec
+style:
+  strategy: reference_conditioned_glyph_generation
+  research_baseline: MSD-Font
+  checkpoint_dir: assets/models/msd_font
+  status: research_integration_pending
+inpaint:
+  default: opencv_telea
+  optional_engine: lama

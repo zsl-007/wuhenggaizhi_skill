@@ -4,8 +4,18 @@ input:
 ocr:
   engine: paddleocr
   language: ch
-  device: cpu
+  device: cuda:0
   min_confidence: 0.55
+  model_root: assets/models/paddleocr
+runtime:
+  offline: true
+  require_local_models: true
+style:
+  strategy: reference_conditioned
+  profile_extractor: scripts/style_profile.py
+  generator: msd_font_adapter
+  checkpoint_dir: assets/models/msd_font
+  generator_enabled: false
 inpaint:
   method: opencv_telea
   radius: 3
@@ -14,4 +24,4 @@ render:
   min_font_scale: 0.45
 fonts:
   directory: assets/fonts
-  prefer_system: true
+  prefer_system: false
