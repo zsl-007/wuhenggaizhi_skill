@@ -45,7 +45,7 @@ def _render_candidate(text,font,bw,bh):
 def _fit_mask(text,bounds,font_dir,initial_size,weight,profile,style_hint="sans",reference_text=None,reference_mask=None):
     x0,y0,x1,y1=bounds; bw=x1-x0; bh=y1-y0
     if bw<2 or bh<2: raise ValueError("目标文字框尺寸无效")
-    paths=ranked_candidates(font_dir,text,weight,style_hint)
+    paths=ranked_candidates(font_dir,text+(reference_text or ""),weight,style_hint)
     if not paths: raise RuntimeError("没有找到覆盖替换文字全部字符的本地字体")
     # Rank candidate families by how their original-text rendering resembles the observed reference.
     # Then fit the replacement using height-preserving horizontal scaling, not global shrink-to-fit.
